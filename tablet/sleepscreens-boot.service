@@ -1,0 +1,10 @@
+[Unit]
+Description=Word-of-the-day sleep screens: pick today's screen before the interface starts
+Before=xochitl.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /home/root/sleepscreens/sleepscreens.sh apply --no-restart
+
+[Install]
+WantedBy=multi-user.target
