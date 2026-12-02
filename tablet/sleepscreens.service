@@ -1,4 +1,5 @@
 [Unit]
+RequiresMountsFor=/home
 Description=Word-of-the-day sleep screens: switch on wake, refill from GitHub
 After=xochitl.service
 

@@ -12,7 +12,7 @@ set -u
 SS_HOME="${SS_HOME:-/home/root/sleepscreens}"
 [ -f "$SS_HOME/config" ] && . "$SS_HOME/config"      # keep earlier settings on reinstall
 REPO_RAW="${REPO_RAW:-https://raw.githubusercontent.com/mangospace/remarkable-sleep-screens/main}"
-SYSTEMD_DIR="${SYSTEMD_DIR:-/etc/systemd/system}"
+SYSTEMD_DIR="${SYSTEMD_DIR:-/usr/lib/systemd/system}"
 DRYRUN="${DRYRUN:-0}"
 # A TLS-capable wget built for the reMarkable by the Toltec project (the stock wget can't do https).
 WGET_URL="http://toltec-dev.org/thirdparty/bin/wget-v1.21.1-3"
@@ -23,9 +23,15 @@ say() { echo "==> $*"; }
 die() { echo "!!  $*"; exit 1; }
 
 [ "$(id -u)" = 0 ] || die "Run this on the reMarkable as root."
-model=$(cat /sys/devices/soc0/machine 2>/dev/null || echo unknown)
-say "Device: $model"
-case "$model" in *"reMarkable 2"*|unknown) ;; *) echo "    Note: the screens are drawn for the reMarkable 2 (1404x1872)." ;; esac
+MACHINE_FILE="${MACHINE_FILE:-/sys/devices/soc0/machine}"
+model=$(cat "$MACHINE_FILE" 2>/dev/null || echo unknown)
+case "$model" in
+    *"reMarkable 2"*) DEVICE=rm2 ;;
+    *Ferrari*)        DEVICE=paperpro ;;
+    *) die "This tablet ($model) isn't supported yet: screens exist for the reMarkable 2 and Paper Pro." ;;
+esac
+say "Device: $model ($DEVICE)"
+export DEVICE MACHINE_FILE
 
 mkdir -p "$SS_HOME/screens" "$SS_HOME/bin" || die "Could not create $SS_HOME"
 
@@ -76,6 +82,7 @@ REPO_RAW=$REPO_RAW
 TZ_POSIX=${TZ_POSIX:-EST5EDT,M3.2.0,M11.1.0}
 METHOD=${METHOD:-auto}
 REFILL_DAYS=${REFILL_DAYS:-7}
+DEVICE=$DEVICE
 FETCH=$FETCH
 CA_FILE=$CA_FILE
 EOF
@@ -87,13 +94,21 @@ n=$(ls -1 "$SS_HOME/screens" | grep -c '\.png$')
 echo "    $n screens ready"
 
 say "Installing the background services"
-if ! cp "$SS_HOME/sleepscreens.service" "$SS_HOME/sleepscreens-boot.service" "$SYSTEMD_DIR/" 2>/dev/null; then
-    mount -o remount,rw / 2>/dev/null
-    cp "$SS_HOME/sleepscreens.service" "$SS_HOME/sleepscreens-boot.service" "$SYSTEMD_DIR/" || die "Could not write to $SYSTEMD_DIR"
-fi
+# Kept on the system drive (the Paper Pro forgets changes to /etc at every restart), so unlock it briefly.
+units() {
+    mkdir -p "$SYSTEMD_DIR/multi-user.target.wants" &&
+    cp "$SS_HOME/sleepscreens.service" "$SS_HOME/sleepscreens-boot.service" "$SYSTEMD_DIR/" &&
+    ln -sf ../sleepscreens.service "$SYSTEMD_DIR/multi-user.target.wants/sleepscreens.service" &&
+    ln -sf ../sleepscreens-boot.service "$SYSTEMD_DIR/multi-user.target.wants/sleepscreens-boot.service"
+}
+ro=0
+[ "$DRYRUN" != 1 ] && mount | grep -q ' on / type .*[(,]ro[,)]' && ro=1
+[ "$ro" = 1 ] && { mount -o remount,rw / || die "Could not unlock the system drive (is developer mode on?)"; }
+units; rc=$?
+[ "$ro" = 1 ] && { sync; mount -o remount,ro /; }
+[ "$rc" = 0 ] || die "Could not install the services in $SYSTEMD_DIR"
 if [ "$DRYRUN" != 1 ]; then
     systemctl daemon-reload
-    systemctl enable sleepscreens-boot.service sleepscreens.service >/dev/null 2>&1
     systemctl restart sleepscreens.service
 fi
 

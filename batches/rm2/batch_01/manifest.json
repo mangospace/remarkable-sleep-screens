@@ -1,0 +1,187 @@
+{
+ "batch": "batch_01",
+ "device": "rm2",
+ "count": 30,
+ "screens": [
+  {
+   "no": 1,
+   "word": "supplant",
+   "file": "001-supplant.png",
+   "sha256": "7a6c436318e80d92df96aa3d382598fd680233461234786da6c431590e404df9"
+  },
+  {
+   "no": 2,
+   "word": "halcyon",
+   "file": "002-halcyon.png",
+   "sha256": "6dc0241800e534f092105e7f508fe414d03fe1c1aa7bc1a5cf8c6f006a6ecd00"
+  },
+  {
+   "no": 3,
+   "word": "kerfuffle",
+   "file": "003-kerfuffle.png",
+   "sha256": "4785f5fa85dd2a73b8578992f837ebd954eb38385888431cac75c83a182dc4e9"
+  },
+  {
+   "no": 4,
+   "word": "ephemeral",
+   "file": "004-ephemeral.png",
+   "sha256": "bda637d0282db0ab3db3cfc895cbed95c6b34bee21dc195b0c898b30cd645361"
+  },
+  {
+   "no": 5,
+   "word": "juxtapose",
+   "file": "005-juxtapose.png",
+   "sha256": "b5b27aba926079174c75fc2b3e211cd1bd55ce23d9616139a78a32a1b2ed9316"
+  },
+  {
+   "no": 6,
+   "word": "serendipitous",
+   "file": "006-serendipitous.png",
+   "sha256": "cce4d2cc3a221dc1180acb5862f43da40b7f69c94e29bc716063cbf4a3fe1648"
+  },
+  {
+   "no": 7,
+   "word": "concentric",
+   "file": "007-concentric.png",
+   "sha256": "b26ed662f3cd7c6bedf6d06659970a2fec9c1da0c6be7d4f9d635bb315800d13"
+  },
+  {
+   "no": 8,
+   "word": "tenuous",
+   "file": "008-tenuous.png",
+   "sha256": "3ed29b3e2d954ad33151ee79b91a0b11ccaa75319c7f5c5afd06a85b3fef11cb"
+  },
+  {
+   "no": 9,
+   "word": "cornucopia",
+   "file": "009-cornucopia.png",
+   "sha256": "648cd65a4fcc4e9dfc00156fb38fbac99a5163a66c43034f7d1a258231cd8493"
+  },
+  {
+   "no": 10,
+   "word": "liminal",
+   "file": "010-liminal.png",
+   "sha256": "219a5a7e5641f597ce20f484615c4f20f87daf55ca580450598c055d1e79a0c3"
+  },
+  {
+   "no": 11,
+   "word": "ruminate",
+   "file": "011-ruminate.png",
+   "sha256": "22a35853079bd06043dd9bb0e441ba467739410185aa8a44ea2463f97daa17ce"
+  },
+  {
+   "no": 12,
+   "word": "trajectory",
+   "file": "012-trajectory.png",
+   "sha256": "ee874df6039722d4c474f0e21a9fb7cee86e5beb689af9f107aca4acb222377a"
+  },
+  {
+   "no": 13,
+   "word": "cacophony",
+   "file": "013-cacophony.png",
+   "sha256": "a832e82965ced2aa20f8ccfa16dbf16f09b7b0479d8815520ba2f58f7ace76fe"
+  },
+  {
+   "no": 14,
+   "word": "equanimous",
+   "file": "014-equanimous.png",
+   "sha256": "f52dbfea140b0ea066529283fda515f5405a958b2df762789bdd871f8c5f4458"
+  },
+  {
+   "no": 15,
+   "word": "coalesce",
+   "file": "015-coalesce.png",
+   "sha256": "fb95fc065fbcf2580c8a8968ef31ef172ec24767547848cebc8654452e5196a0"
+  },
+  {
+   "no": 16,
+   "word": "labyrinthine",
+   "file": "016-labyrinthine.png",
+   "sha256": "8760b82b7f97fa62b8eb16455af328cf91eba70ce35f760b66c41c6111755247"
+  },
+  {
+   "no": 17,
+   "word": "palpable",
+   "file": "017-palpable.png",
+   "sha256": "5736a0052dc5c7272ebad6c536d2dc47e2197d601d0db7ff6fed8f75596d5542"
+  },
+  {
+   "no": 18,
+   "word": "dwindle",
+   "file": "018-dwindle.png",
+   "sha256": "93f0134876a2059c23e89ca40943fe3a402aa980ae00f47ca91834a0887bb651"
+  },
+  {
+   "no": 19,
+   "word": "mellifluous",
+   "file": "019-mellifluous.png",
+   "sha256": "ada09cf678042584746a0826b3e499d6fc722bb768c8024b019d2d19e8c2a3a1"
+  },
+  {
+   "no": 20,
+   "word": "ubiquitous",
+   "file": "020-ubiquitous.png",
+   "sha256": "89442a0a1d55e7df2cac05ad6dc49e55a89a777cb945cabeb95252b41df73516"
+  },
+  {
+   "no": 21,
+   "word": "untrammeled",
+   "file": "021-untrammeled.png",
+   "sha256": "64ffe46a0d0fed0a6c5109a83038d8cfd94c140fa2a864b9d3ebbedebcc36661"
+  },
+  {
+   "no": 22,
+   "word": "nebulous",
+   "file": "022-nebulous.png",
+   "sha256": "233b095c41973e518a02fcb1989e21c77a5fb36d7daade23d12815e7bbd2e575"
+  },
+  {
+   "no": 23,
+   "word": "inexorably",
+   "file": "023-inexorably.png",
+   "sha256": "dac9a4df286a94c0b6c85f9e8ff01b80561e02f4e79213d521d64e2f2105d1dc"
+  },
+  {
+   "no": 24,
+   "word": "kindling",
+   "file": "024-kindling.png",
+   "sha256": "b583499c2909962e509f4a67318a445ff41d07bc0b7eb32dcc810449a67c7f48"
+  },
+  {
+   "no": 25,
+   "word": "reverberation",
+   "file": "025-reverberation.png",
+   "sha256": "70953b5590dd147008975c40da55e98c4ab4f5d5d04b2cb52d18987984a635b4"
+  },
+  {
+   "no": 26,
+   "word": "sinuous",
+   "file": "026-sinuous.png",
+   "sha256": "58af23a60207c42931ec37a8870d353f9d0cf2d68838514c221934e2afcf7bd2"
+  },
+  {
+   "no": 27,
+   "word": "equilibrium",
+   "file": "027-equilibrium.png",
+   "sha256": "64f6c3a3988e72a7702f985972559900b9d03d44c2e5a6898b6160b58e454ae2"
+  },
+  {
+   "no": 28,
+   "word": "intermittent",
+   "file": "028-intermittent.png",
+   "sha256": "b349083b3383b8e08476b0849af3c81e1cc104298637d081f8363918f3e55426"
+  },
+  {
+   "no": 29,
+   "word": "archipelago",
+   "file": "029-archipelago.png",
+   "sha256": "b5fb9c3bc9c9c7931fa46cf40e9e4cba7880ea957b2dae902e07c836c08e8113"
+  },
+  {
+   "no": 30,
+   "word": "imperceptibly",
+   "file": "030-imperceptibly.png",
+   "sha256": "b705b6d7954d2e68edc1d53e2c2d4b448201ed8765df769edc009e1eb45f82be"
+  }
+ ]
+}

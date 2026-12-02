@@ -1,13 +1,13 @@
 # reMarkable sleep screens
 
-A new word on your reMarkable 2's sleep screen every day: its meaning, a piece of abstract art drawn for it, and a short meditation to go with it.
+A new word on your reMarkable sleep screen every day (Paper Pro in color, reMarkable 2 in grayscale): its meaning, a piece of abstract art drawn for it, and a short meditation to go with it.
 
-![Batch 1, screens 1–15](previews/batch_01_1.png)
-![Batch 1, screens 16–30](previews/batch_01_2.png)
+![Batch 1, screens 1–15](previews/paperpro_batch_01_1.png)
+![Batch 1, screens 16–30](previews/paperpro_batch_01_2.png)
 
 ## Install (once)
 
-You need a USB cable, the tablet connected to Wi‑Fi, and its SSH password. The password is in the tablet's
+You need a USB cable, the tablet connected to Wi‑Fi, and its SSH password. **Paper Pro:** developer mode must be on first (see reMarkable's support article); the reMarkable 2 needs nothing extra. Keep the tablet awake during install — it only accepts SSH while unlocked. The password is in the tablet's
 settings under **About → Copyrights and licenses** (on older software, **Settings → Help → About**), near the bottom.
 
 1. Plug the tablet into your computer and wake it.
@@ -38,7 +38,9 @@ The installer checks the software version, downloads the screens, and sets up tw
 - The day changes at midnight US Eastern time. To change that, edit `TZ_POSIX` in `/home/root/sleepscreens/config`.
 - On software 3.2–3.13 and 3.20 or later, the screen is set with reMarkable's `SleepScreenPath` setting.
   On other versions it replaces the system sleep image directly.
-- The tablet's built‑in `wget` can't use https, which GitHub requires, so the installer fetches the
+- Services are stored on the system drive, unlocked only for that moment (the Paper Pro wipes changes to `/etc` at each restart).
+- On the Paper Pro the screen is set both ways (setting and system image) for reliability.
+- The reMarkable 2's built‑in `wget` can't use https, which GitHub requires, so the installer fetches the
   TLS‑capable `wget` built by the [Toltec](https://toltec-dev.org) project and checks its SHA‑256 before using it.
   The tablet only ever downloads images and text files after installation.
 
@@ -64,8 +66,8 @@ Screens are numbered (No. 001, 002, …) rather than dated, so batches can start
 2. Render and preview:
    ```sh
    pip install -r generator/requirements.txt
-   python generator/render.py generator/data/batch_02.json batches/batch_02
-   python generator/contact.py batches/batch_02 previews/batch_02 15 5
+   python generator/render.py --device paperpro generator/data/batch_02.json batches/paperpro/batch_02
+   python generator/render.py --device rm2 generator/data/batch_02.json batches/rm2/batch_02
    ```
 3. Add a line `batch_02 31 60` to `index.txt`, commit, and push. Tablets pick it up when they get close to day 30.
 
@@ -76,7 +78,7 @@ Screens are numbered (No. 001, 002, …) rather than dated, so batches can start
 | `install.sh` | The installer (built from `tablet/` by `python tablet/build.py`) |
 | `tablet/` | The script and services that run on the tablet |
 | `index.txt` | The list of batches the tablet checks |
-| `batches/` | The screens, 1404×1872 grayscale PNGs, with checksums |
+| `batches/<model>/` | The screens with checksums: `paperpro` 1620×2160 color, `rm2` 1404×1872 grayscale |
 | `generator/` | Code, fonts and word data that draw the screens |
 | `previews/` | Contact sheets for review |
 

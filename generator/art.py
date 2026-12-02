@@ -7,36 +7,65 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 
-W, AH = 1404, 980
-S = 2  # supersampling factor
+W, AH = 1404, 980       # design units: every piece is drawn in reMarkable 2 geometry...
+S = 2                    # ...at twice that resolution...
+OUT = (W, AH)            # ...then scaled to the device's art size (set by render.py)
+COLOR = False            # colour devices (Paper Pro) get one accent colour per word
+ACCENT = (0, 0, 0)
+
+
+class Acc:
+    """Marks an element that takes the word's accent colour (or `mono` grey on black-and-white screens)."""
+    def __init__(self, mono=0):
+        self.mono = mono
+
+
+def acc(mono=0):
+    return Acc(mono)
+
+
+def col(v):
+    if v is None:
+        return None
+    if isinstance(v, Acc):
+        return tuple(ACCENT) if COLOR else v.mono
+    if COLOR and not isinstance(v, tuple):
+        v = int(v)
+        return (v, v, v)
+    return v
+
+
+def mcol(mono=0.0):
+    """Accent for matplotlib pieces."""
+    return tuple(c / 255 for c in ACCENT) if COLOR else str(mono)
 
 
 class Canvas:
     def __init__(self, bg=255):
-        self.im = Image.new("L", (W * S, AH * S), bg)
+        self.im = Image.new("RGB" if COLOR else "L", (W * S, AH * S), col(bg))
         self.d = ImageDraw.Draw(self.im)
 
     def line(self, pts, w=2.0, fill=0):
         pts = [(float(x) * S, float(y) * S) for x, y in pts]
         if len(pts) > 1:
-            self.d.line(pts, fill=fill, width=max(1, round(w * S)), joint="curve")
+            self.d.line(pts, fill=col(fill), width=max(1, round(w * S)), joint="curve")
 
     def circle(self, cx, cy, r, fill=None, outline=None, w=2.0):
         b = [(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S]
-        self.d.ellipse(b, fill=fill, outline=outline, width=max(1, round(w * S)) if outline is not None else 0)
+        self.d.ellipse(b, fill=col(fill), outline=col(outline), width=max(1, round(w * S)) if outline is not None else 0)
 
     def poly(self, pts, fill=None, outline=None, w=2.0):
         pts = [(float(x) * S, float(y) * S) for x, y in pts]
-        self.d.polygon(pts, fill=fill)
+        self.d.polygon(pts, fill=col(fill))
         if outline is not None:
             self.line(pts_unscale(pts) + [pts_unscale(pts)[0]], w=w, fill=outline)
 
     def rect(self, x0, y0, x1, y1, fill=None, outline=None, w=2.0):
-        self.d.rectangle([x0 * S, y0 * S, x1 * S, y1 * S], fill=fill, outline=outline,
+        self.d.rectangle([x0 * S, y0 * S, x1 * S, y1 * S], fill=col(fill), outline=col(outline),
                          width=max(1, round(w * S)) if outline is not None else 0)
 
     def done(self):
-        return self.im.resize((W, AH), Image.LANCZOS)
+        return self.im.resize(OUT, Image.LANCZOS)
 
 
 def pts_unscale(pts):
@@ -53,9 +82,9 @@ def smooth_noise(rng, n_terms=5, scale=1.0, base_freq=1.0):
 
 def from_fig(fig):
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=100, facecolor="white")
+    fig.savefig(buf, format="png", dpi=100 * S, facecolor="white")
     plt.close(fig)
-    return Image.open(buf).convert("L").resize((W, AH), Image.LANCZOS)
+    return Image.open(buf).convert("RGB" if COLOR else "L").resize(OUT, Image.LANCZOS)
 
 
 def mpl_axes():
@@ -82,14 +111,14 @@ def supplant(rng):
                negative_linestyles="solid")
     ax.add_patch(Circle((-0.75, 0.55), R, facecolor="white", edgecolor="none", alpha=0.72, zorder=3))
     ax.add_patch(Circle((-0.75, 0.55), R, fill=False, edgecolor="0.35", lw=2.2, ls=(0, (6, 5)), zorder=4))
-    ax.add_patch(Circle((cx, cy), R, color="black", zorder=5))
+    ax.add_patch(Circle((cx, cy), R, color=mcol(0), zorder=5))
     return from_fig(fig)
 
 
 def halcyon(rng):
     c = Canvas()
     y0 = AH * 0.58
-    c.circle(W / 2, y0 - 175, 112, fill=0)
+    c.circle(W / 2, y0 - 175, 112, fill=acc(0))
     c.line([(0, y0), (W, y0)], w=3)
     i = 0
     while True:
@@ -99,7 +128,7 @@ def halcyon(rng):
         half = 125 * (1 - i / 40) * rng.uniform(0.55, 1.0)
         if half > 6:
             off = rng.normal(0, 6)
-            c.line([(W / 2 - half + off, y + 4), (W / 2 + half + off, y + 4)], w=5)
+            c.line([(W / 2 - half + off, y + 4), (W / 2 + half + off, y + 4)], w=5, fill=acc(0))
         i += 1
     return c.done()
 
@@ -119,11 +148,11 @@ def kerfuffle(rng):
             th += 0.35 * math.atan2(math.sin(target - th), math.cos(target - th))
         p = p + 7 * np.array([math.cos(th), math.sin(th)])
         pts.append(tuple(p))
-    c.line(pts, w=2.6)
+    c.line(pts, w=2.6, fill=acc(0))
     for a in rng.uniform(0, 2 * np.pi, 4):
         r0 = R * 0.9
         seg = [(cx + (r0 + t) * math.cos(a + 0.002 * t), cy + (r0 + t) * math.sin(a + 0.002 * t)) for t in range(0, 150, 6)]
-        c.line(seg, w=2.2)
+        c.line(seg, w=2.2, fill=acc(0))
     return c.done()
 
 
@@ -142,7 +171,7 @@ def ephemeral(rng):
         x2 = x + drift
         y2 = y + rng.normal(0, 1) * t * 70 - drift * 0.12
         size = 4.6 * (1 - 0.8 * min(1, drift / (W * 0.62)))
-        c.circle(x2, y2, max(1.0, size), fill=0)
+        c.circle(x2, y2, max(1.0, size), fill=acc(0))
     return c.done()
 
 
@@ -150,7 +179,7 @@ def juxtapose(rng):
     c = Canvas()
     base = AH * 0.8; s = 430
     c.line([(W * 0.08, base), (W * 0.92, base)], w=3)
-    c.circle(W * 0.31, base - s / 2, s / 2, fill=0)
+    c.circle(W * 0.31, base - s / 2, s / 2, fill=acc(0))
     x0, x1 = W * 0.69 - s / 2, W * 0.69 + s / 2
     y = base - s + 6
     while y < base:
@@ -175,8 +204,8 @@ def serendipitous(rng):
     idx = np.where(np.sign(d[:-1]) != np.sign(d[1:]))[0]
     if len(idx):
         i = idx[len(idx) // 2]
-        c.circle(xs[i], ya[i], 44, fill=255, outline=0, w=3)
-        c.circle(xs[i], ya[i], 15, fill=0)
+        c.circle(xs[i], ya[i], 44, fill=255, outline=acc(0), w=3)
+        c.circle(xs[i], ya[i], 15, fill=acc(0))
     return c.done()
 
 
@@ -187,15 +216,15 @@ def concentric(rng):
     while r < 1100:
         c.circle(cx, cy, r, outline=0, w=3.2 if k % 2 == 0 else 1.4)
         r += 22; k += 1
-    c.circle(cx, cy, 340, outline=0, w=12)
-    c.circle(cx, cy, 14, fill=0)
+    c.circle(cx, cy, 340, outline=acc(0), w=12)
+    c.circle(cx, cy, 14, fill=acc(0))
     return c.done()
 
 
 def tenuous(rng):
     c = Canvas()
     a = (W * 0.16, AH * 0.46, 150); b = (W * 0.85, AH * 0.55, 105)
-    c.circle(*a[:2], a[2], fill=0); c.circle(*b[:2], b[2], fill=0)
+    c.circle(*a[:2], a[2], fill=acc(0)); c.circle(*b[:2], b[2], fill=0)
     x0, x1 = a[0] + a[2] - 4, b[0] - b[2] + 4
     ts = np.linspace(0, 1, 400)
     xs = x0 + (x1 - x0) * ts
@@ -240,10 +269,10 @@ def cornucopia(rng):
     c.line(ell + [ell[0]], w=3)
     for i, (x, y, r) in enumerate(placed):
         style = i % 3
-        if style == 0: c.circle(x, y, r, fill=0)
+        if style == 0: c.circle(x, y, r, fill=acc(0))
         elif style == 1: c.circle(x, y, r, fill=255, outline=0, w=3)
         else:
-            c.circle(x, y, r, fill=255, outline=0, w=3); c.circle(x, y, r * 0.35, fill=0)
+            c.circle(x, y, r, fill=255, outline=0, w=3); c.circle(x, y, r * 0.35, fill=acc(0))
     return c.done()
 
 
@@ -257,7 +286,7 @@ def liminal(rng):
     x = 10
     while x < W:
         if x > x0 + rng.normal(-30, 55):
-            c.line([(x, 0), (x, AH)], w=2)
+            c.line([(x, 0), (x, AH)], w=2, fill=acc(0))
         x += 20
     return c.done()
 
@@ -272,7 +301,7 @@ def ruminate(rng):
         ox, oy = 7 * math.cos(k * 0.21), 7 * math.sin(k * 0.21)
         xs = cx + ox + sc * base * np.cos(th + rot) * 1.25
         ys = cy + oy + sc * base * np.sin(th + rot) * 0.95
-        c.line(list(zip(xs, ys)), w=1.2, fill=30)
+        c.line(list(zip(xs, ys)), w=1.2, fill=acc(30))
     return c.done()
 
 
@@ -288,7 +317,7 @@ def trajectory(rng):
         return x, y
     c.line([pos(0), (x0 + 380, g - 380 * 4 * (g - peak) / (x1 - x0))], w=1.5, fill=140)
     for t in np.linspace(0, 0.62, 16):
-        x, y = pos(t); c.circle(x, y, 11, fill=0)
+        x, y = pos(t); c.circle(x, y, 11, fill=acc(0))
     for t in np.linspace(0.65, 1.0, 40):
         x, y = pos(t); c.circle(x, y, 3, fill=0)
     x, y = pos(1.0)
@@ -306,7 +335,8 @@ def cacophony(rng):
         if kind == 0: y = yc + A * np.sign(np.sin(f * xs + rng.uniform(0, 6)))
         elif kind == 1: y = yc + A * (2 * ((f * xs / (2 * np.pi) + rng.uniform()) % 1) - 1)
         else: y = yc + A * np.sin(f * xs) + rng.normal(0, A * 0.35, len(xs))
-        c.line(list(zip(xs, y)), w=rng.uniform(1.2, 3.6), fill=int(rng.choice([0, 0, 60, 120])))
+        wid = rng.uniform(1.2, 3.6); v = int(rng.choice([0, 0, 60, 120]))
+        c.line(list(zip(xs, y)), w=wid, fill=acc(0) if (v == 0 and k % 2) else v)
     return c.done()
 
 
@@ -321,7 +351,7 @@ def equanimous(rng):
         noise = noise / (np.abs(noise).max() + 1e-6)
         jag = A * (0.6 * noise + 0.4 * rng.uniform(-1, 1, len(xs)))
         c.line(list(zip(xs, y0 + jag)), w=1.8)
-    c.circle(W / 2, AH / 2, 70, fill=255, outline=0, w=4)
+    c.circle(W / 2, AH / 2, 70, fill=255, outline=acc(0), w=5)
     return c.done()
 
 
@@ -339,7 +369,7 @@ def coalesce(rng):
             y = (1 - t) ** 2 * sy + 2 * (1 - t) * t * my + t ** 2 * cy
             if (x - cx) ** 2 + (y - cy) ** 2 < (R + 6) ** 2: break
             c.circle(x, y, 1.5 + 5.5 * t ** 2, fill=0)
-    c.circle(cx, cy, R, fill=0)
+    c.circle(cx, cy, R, fill=acc(0))
     return c.done()
 
 
@@ -365,7 +395,7 @@ def labyrinthine(rng):
     for r in range(rows):
         for q in range(cols + 1):
             if walls_v[r, q]: c.line([(ox + q * cell, oy + r * cell), (ox + q * cell, oy + (r + 1) * cell)], w=4.5)
-    c.circle(ox + (cols // 2 + 0.5) * cell, oy + (rows // 2 + 0.5) * cell, 12, fill=0)
+    c.circle(ox + (cols // 2 + 0.5) * cell, oy + (rows // 2 + 0.5) * cell, 14, fill=acc(0))
     return c.done()
 
 
@@ -380,7 +410,7 @@ def palpable(rng):
         jitter = 6 * rowf * np.sin(xs * 0.08 + i) * np.exp(-((xs - cx) / 260) ** 2)
         ys = y0 - bump - np.abs(jitter)
         c.poly(list(zip(xs, ys)) + [(xs[-1], AH + 10), (xs[0], AH + 10)], fill=255)
-        c.line(list(zip(xs, ys)), w=2.3)
+        c.line(list(zip(xs, ys)), w=2.3, fill=acc(0) if rowf > 0.85 else 0)
     return c.done()
 
 
@@ -389,7 +419,7 @@ def dwindle(rng):
     base = AH * 0.74; x = W * 0.06; r = 165
     c.line([(0, base), (W, base)], w=2, fill=120)
     while r > 1.2 and x < W:
-        c.circle(x + r, base - r, r, fill=0)
+        c.circle(x + r, base - r, r, fill=acc(0))
         x += 2 * r + max(8, r * 0.28); r *= 0.7
     return c.done()
 
@@ -402,7 +432,7 @@ def mellifluous(rng):
         y0 = AH * (0.06 + 0.88 * i / (n - 1))
         ys = y0 + 42 * env * np.sin(2 * np.pi * xs / (W * 0.55) + i * 0.22) + 14 * np.sin(2 * np.pi * xs / (W * 0.21) + i * 0.15)
         w = 1.6 + 5.0 * math.exp(-((i - mid) / (n * 0.22)) ** 2)
-        c.line(list(zip(xs, ys)), w=w)
+        c.line(list(zip(xs, ys)), w=w, fill=acc(0) if w > 4 else 0)
     return c.done()
 
 
@@ -412,7 +442,7 @@ def ubiquitous(rng):
     for j, y in enumerate(np.arange(sp / 2, AH, sp)):
         for i, x in enumerate(np.arange(sp / 2, W, sp)):
             r = 6.5 + 3.5 * math.sin(x / 140 + y / 210) * math.cos(y / 170 - x / 400)
-            if (i, j) == special: c.circle(x, y, 11, fill=0)
+            if (i, j) == special: c.circle(x, y, 12, fill=acc(0))
             else: c.circle(x, y, r, outline=0, w=1.7)
     return c.done()
 
@@ -432,7 +462,7 @@ def untrammeled(rng):
                 dx = x - xg - 13
                 y = y0 + slope * dx * 0.9 + curv * dx ** 2 + 14 * math.sin(dx / 90 + ph) * min(1, dx / 300)
             pts.append((x, y))
-        c.line(pts, w=1.8)
+        c.line(pts, w=1.8, fill=acc(0))
     c.rect(xg - 13, -5, xg + 13, gap[0], fill=0)
     c.rect(xg - 13, gap[1], xg + 13, AH + 5, fill=0)
     return c.done()
@@ -446,7 +476,8 @@ def nebulous(rng):
         cx, cy = centres[k % 4]
         x = cx + rng.normal(0, 150); y = cy + rng.normal(0, 85)
         r = abs(rng.normal(70, 45)) + 10
-        c.circle(x, y, r, outline=int(rng.choice([60, 110, 150])), w=0.9)
+        v = int(rng.choice([60, 110, 150]))
+        c.circle(x, y, r, outline=acc(v) if v == 110 else v, w=0.9)
     return c.done()
 
 
@@ -462,7 +493,7 @@ def inexorably(rng):
     t = 0.0
     while t < L:
         x, y = p0 + u * t
-        c.rect(x - side / 2, y - side / 2, x + side / 2, y + side / 2, fill=0)
+        c.rect(x - side / 2, y - side / 2, x + side / 2, y + side / 2, fill=acc(0))
         t += step
     return c.done()
 
@@ -481,14 +512,14 @@ def kindling(rng):
         h = rng.uniform(0, 1) ** 1.3
         y = ay - 70 - h * (ay - 70 - 25)
         x = ax_ + 110 * math.sin(h * 6 + k * 0.7) * h + rng.normal(0, 14 + 55 * h)
-        c.circle(x, y, 9 * (1 - h) + 2, fill=int(30 + 120 * h))
+        c.circle(x, y, 9 * (1 - h) + 2, fill=acc(int(30 + 120 * h)))
     return c.done()
 
 
 def reverberation(rng):
     c = Canvas()
     sx, sy = W * 0.1, AH * 0.5
-    c.circle(sx, sy, 20, fill=0)
+    c.circle(sx, sy, 20, fill=acc(0))
     for k in range(24):
         r = 60 + k * 50
         w = 1.2 + 7 * math.exp(-k * 0.16)
@@ -509,7 +540,7 @@ def sinuous(rng):
     dx, dy = np.gradient(xs), np.gradient(ys); L = np.hypot(dx, dy); nx, ny = -dy / L, dx / L
     taper = 0.55 + 0.45 * np.sin(2 * np.pi * xs / (W * 1.3) + 0.6) ** 2
     for o in np.linspace(-120, 120, 25):
-        c.line(list(zip(xs + nx * o * taper, ys + ny * o * taper)), w=2)
+        c.line(list(zip(xs + nx * o * taper, ys + ny * o * taper)), w=2, fill=acc(0))
     return c.done()
 
 
@@ -520,7 +551,7 @@ def equilibrium(rng):
     c.line([(W * 0.06, by + 132), (W * 0.94, by + 132)], w=2, fill=120)
     c.line([(W * 0.08, by), (W * 0.92, by)], w=6)
     r1 = 58; x1 = fx - W * 0.36
-    c.circle(x1, by - 3 - r1, r1, fill=0)
+    c.circle(x1, by - 3 - r1, r1, fill=acc(0))
     r2 = 160; x2 = fx + W * 0.2
     cx2, cy2 = x2, by - 3 - r2
     c.circle(cx2, cy2, r2, fill=255, outline=0, w=3)
@@ -539,7 +570,7 @@ def intermittent(rng):
         x = W * 0.05 + rng.uniform(0, 30)
         while x < W * 0.95:
             on = rng.exponential(mean_on); x2 = min(W * 0.95, x + max(6, on))
-            c.line([(x, y), (x2, y)], w=6 if j % 7 else 9)
+            c.line([(x, y), (x2, y)], w=6 if j % 7 else 9, fill=0 if j % 7 else acc(0))
             x = x2 + max(8, rng.exponential(mean_off))
     return c.done()
 
@@ -554,9 +585,13 @@ def archipelago(rng):
     F += 0.08 * np.sin(gx / 37) * np.cos(gy / 29)
     sea = 0.45
     fig, ax = mpl_axes()
-    hatch = np.ones_like(F); rowmask = (np.floor(gy / 9) % 2 == 0) & (F < sea)
-    hatch[rowmask] = 0.7
-    ax.imshow(hatch, cmap="gray", vmin=0, vmax=1, extent=(0, W, AH, 0), interpolation="nearest")
+    rowmask = (np.floor(gy / 9) % 2 == 0) & (F < sea)
+    if COLOR:
+        hatch = np.ones(F.shape + (3,)); hatch[rowmask] = 0.45 * np.array(ACCENT) / 255 + 0.55
+        ax.imshow(hatch, extent=(0, W, AH, 0), interpolation="nearest")
+    else:
+        hatch = np.ones_like(F); hatch[rowmask] = 0.7
+        ax.imshow(hatch, cmap="gray", vmin=0, vmax=1, extent=(0, W, AH, 0), interpolation="nearest")
     land = np.ma.masked_where(F < sea, F)
     ax.contourf(gx, gy, land, levels=[sea, 99], colors=["white"])
     ax.contour(gx, gy, F, levels=[sea], colors="black", linewidths=2.6)
@@ -574,9 +609,11 @@ def imperceptibly(rng):
         cx, cy = ox + i * sp, oy + j * sp
         a = math.radians(45 * k / (N - 1))
         pts = [(cx + side / 2 * (math.cos(a) * dx - math.sin(a) * dy), cy + side / 2 * (math.sin(a) * dx + math.cos(a) * dy)) for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]
+        if k == N - 1:
+            c.poly(pts[:-1], fill=acc(0))
         c.line(pts, w=3)
     return c.done()
 
 
-ART = {name: fn for name, fn in globals().items() if callable(fn) and fn.__module__ == __name__
-       and name not in ("Canvas", "pts_unscale", "smooth_noise", "from_fig", "mpl_axes")}
+ART = {name: fn for name, fn in globals().items() if callable(fn) and getattr(fn, "__module__", None) == __name__
+       and name not in ("Canvas", "Acc", "acc", "col", "mcol", "pts_unscale", "smooth_noise", "from_fig", "mpl_axes")}
